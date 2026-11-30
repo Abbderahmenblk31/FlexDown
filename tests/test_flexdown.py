@@ -142,3 +142,25 @@ def test_get_aria2_path():
     aria_path = get_aria2_path()
     assert aria_path is not None
     assert Path(aria_path).exists()
+
+
+# ---------- download_item & retry ----------
+
+
+def test_download_item_retry_serialization():
+    from flexdown.models.download_item import DownloadItem, DownloadStatus
+
+    item = DownloadItem(
+        url="https://example.com/file.zip",
+        filename="file.zip",
+        status=DownloadStatus.FAILED,
+        retry_count=3,
+        error_message="Network reset",
+    )
+    d = item.to_dict()
+    assert d["retry_count"] == 3
+
+    restored = DownloadItem.from_dict(d)
+    assert restored.retry_count == 3
+    assert restored.status == DownloadStatus.FAILED
+    assert restored.error_message == "Network reset"

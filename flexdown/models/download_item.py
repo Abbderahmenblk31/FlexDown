@@ -173,6 +173,7 @@ class DownloadItem:
     # التسريع متعدد الاتصالات والأمان
     connections: int = 0                  # عدد الاتصالات المتزامنة النشطة (حتى 16 اتصال)
     sha256: str = ""                      # بصمة التجزئة SHA-256 للتحقق من سلامة وأمان الملف
+    retry_count: int = 0                 # عدد مرات إعادة المحاولة التلقائية عند انقطاع الاتصال
 
     def __post_init__(self):
         """التحقق وضبط القيم بعد التهيئة"""
@@ -295,6 +296,7 @@ class DownloadItem:
             "completed_at": float(self.completed_at) if self.completed_at is not None else None,
             "connections": int(self.connections),
             "sha256": str(self.sha256),
+            "retry_count": int(self.retry_count),
         }
 
     @classmethod
@@ -332,4 +334,5 @@ class DownloadItem:
             completed_at=float(data["completed_at"]) if data.get("completed_at") is not None else None,
             connections=int(data.get("connections", 0)),
             sha256=str(data.get("sha256", "")),
+            retry_count=int(data.get("retry_count", 0)),
         )

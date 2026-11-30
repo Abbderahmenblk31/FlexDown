@@ -721,7 +721,17 @@ class MainWindow(QMainWindow):
         it_eta = QTableWidgetItem(item.eta_str)
         it_eta.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        status_text = item.status.label_en if self.config.language != "ar" else item.status.label_ar
+        if item.status == DownloadStatus.QUEUED and item.retry_count > 0:
+            status_text = (
+                f"Retrying ({item.retry_count}/5)..."
+                if self.config.language != "ar"
+                else f"إعادة محاولة ({item.retry_count}/5)..."
+            )
+        else:
+            status_text = (
+                item.status.label_en if self.config.language != "ar"
+                else item.status.label_ar
+            )
         it_status = QTableWidgetItem(status_text)
         it_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -772,7 +782,17 @@ class MainWindow(QMainWindow):
 
         it_status = self.table.item(row, 6)
         if it_status:
-            status_text = item.status.label_en if self.config.language != "ar" else item.status.label_ar
+            if item.status == DownloadStatus.QUEUED and item.retry_count > 0:
+                status_text = (
+                    f"Retrying ({item.retry_count}/5)..."
+                    if self.config.language != "ar"
+                    else f"إعادة محاولة ({item.retry_count}/5)..."
+                )
+            else:
+                status_text = (
+                    item.status.label_en if self.config.language != "ar"
+                    else item.status.label_ar
+                )
             it_status.setText(status_text)
             if item.error_message:
                 tip = f"Error: {item.error_message}\n(Double-click or click Resume to retry)"
@@ -947,9 +967,19 @@ class MainWindow(QMainWindow):
         )
         self.lbl_det_stats.setText(stats)
 
-        status_lbl = item.status.label_en if self.config.language != "ar" else item.status.label_ar
-        if item.error_message:
-            status_lbl += f" ({item.error_message})"
+        if item.status == DownloadStatus.QUEUED and item.retry_count > 0:
+            status_lbl = (
+                f"Retrying ({item.retry_count}/5)..."
+                if self.config.language != "ar"
+                else f"إعادة محاولة ({item.retry_count}/5)..."
+            )
+        else:
+            status_lbl = (
+                item.status.label_en if self.config.language != "ar"
+                else item.status.label_ar
+            )
+            if item.error_message:
+                status_lbl += f" ({item.error_message})"
         self.lbl_det_status.setText(f"Status: {status_lbl}")
 
     def _open_selected_file(self) -> None:

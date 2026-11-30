@@ -6,7 +6,7 @@ FlexDown - Queue Manager Module
 import os
 import time
 from typing import Dict, List, Optional, Any, Union
-from PyQt6.QtCore import QObject, pyqtSignal, QThread
+from PyQt6.QtCore import QObject, pyqtSignal, QThread, QTimer
 
 from flexdown.constants import (
     DEFAULT_MAX_CONCURRENT,
@@ -119,6 +119,7 @@ class QueueManager(QObject):
 
         if item.status in (DownloadStatus.PAUSED, DownloadStatus.FAILED, DownloadStatus.CANCELLED):
             item.status = DownloadStatus.QUEUED
+            item.retry_count = 0
             item.error_message = ""
             self.queue_updated.emit()
             self._process_queue()
@@ -176,10 +177,11 @@ class QueueManager(QObject):
         self.queue_updated.emit()
 
     def resume_all(self) -> None:
-        """استئناف كافة التنزيلات المتوقفة."""
+        """استئناف كافة التنزيلات المتوقفة أو الفاشلة."""
         for item in self._items.values():
-            if item.status == DownloadStatus.PAUSED:
+            if item.status in (DownloadStatus.PAUSED, DownloadStatus.FAILED, DownloadStatus.CANCELLED):
                 item.status = DownloadStatus.QUEUED
+                item.retry_count = 0
                 item.error_message = ""
 
         self.queue_updated.emit()
@@ -395,20 +397,35 @@ class QueueManager(QObject):
                     item.downloaded_bytes = size
 
             self.download_completed.emit(item_id)
+            self.queue_updated.emit()
+            self._check_all_completed()
+            self._process_queue()
         else:
+            if item.retry_count < 5:
+                item.retry_count += 1
+                item.status = DownloadStatus.QUEUED
+                item.speed = 0.0
+                item.eta = 0
+                item.error_message = (
+                    f"Connection interrupted. Retrying ({item.retry_count}/5)..."
+                )
+                self.queue_updated.emit()
+                self._process_queue()
+                QTimer.singleShot(3000, lambda: self._auto_retry_item(item_id))
+                return
+
             item.status = DownloadStatus.FAILED
             item.speed = 0.0
             item.eta = 0
             if not item.error_message:
                 item.error_message = "Download failed or interrupted."
             self.download_failed.emit(item_id, item.error_message)
-
-        self.queue_updated.emit()
-        self._check_all_completed()
-        self._process_queue()
+            self.queue_updated.emit()
+            self._check_all_completed()
+            self._process_queue()
 
     def _on_worker_error(self, item_id: str, error_message: str) -> None:
-        """معالجة الخطأ الصادر عن خيط التنزيل."""
+        """معالجة الخطأ الصادر عن خيط التنزيل مع إعادة المحاولة التلقائية."""
         item = self._items.get(item_id)
         if item_id in self._active_workers:
             del self._active_workers[item_id]
@@ -423,6 +440,20 @@ class QueueManager(QObject):
             self._process_queue()
             return
 
+        # إعادة المحاولة التلقائية عند انقطاع الاتصال (حتى 5 محاولات كل 3 ثوانٍ)
+        if item.retry_count < 5:
+            item.retry_count += 1
+            item.status = DownloadStatus.QUEUED
+            item.speed = 0.0
+            item.eta = 0
+            item.error_message = (
+                f"Connection interrupted. Retrying ({item.retry_count}/5)..."
+            )
+            self.queue_updated.emit()
+            self._process_queue()
+            QTimer.singleShot(3000, lambda: self._auto_retry_item(item_id))
+            return
+
         item.status = DownloadStatus.FAILED
         item.error_message = error_message
         item.speed = 0.0
@@ -432,6 +463,14 @@ class QueueManager(QObject):
         self.queue_updated.emit()
         self._check_all_completed()
         self._process_queue()
+
+    def _auto_retry_item(self, item_id: str) -> None:
+        """إعادة محاولة التنزيل تلقائياً بعد فترة انتظار قصيرة."""
+        item = self._items.get(item_id)
+        if not item:
+            return
+        if item.status == DownloadStatus.QUEUED and item_id not in self._active_workers:
+            self._process_queue()
 
     def _check_all_completed(self) -> None:
         """التحقق مما إذا كانت جميع التنزيلات في القائمة قد اكتملت بنجاح حقيقي."""
