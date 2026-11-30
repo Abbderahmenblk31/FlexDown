@@ -19,6 +19,7 @@ from flexdown.constants import (
     DEFAULT_MAX_CONCURRENT,
     DEFAULT_AUTO_RESUME,
     DEFAULT_SHOW_NOTIFICATIONS,
+    DEFAULT_SHOW_COMPLETION_DIALOG,
     DEFAULT_MINIMIZE_TO_TRAY,
     DEFAULT_PROXY,
     DEFAULT_ENCRYPT_BY_DEFAULT,
@@ -41,6 +42,7 @@ class Config:
         "max_concurrent": DEFAULT_MAX_CONCURRENT,
         "auto_resume": DEFAULT_AUTO_RESUME,
         "show_notifications": DEFAULT_SHOW_NOTIFICATIONS,
+        "show_completion_dialog": DEFAULT_SHOW_COMPLETION_DIALOG,
         "minimize_to_tray": DEFAULT_MINIMIZE_TO_TRAY,
         "proxy": DEFAULT_PROXY,
         "encrypt_by_default": DEFAULT_ENCRYPT_BY_DEFAULT,
@@ -245,6 +247,15 @@ class Config:
     @show_notifications.setter
     def show_notifications(self, value: bool) -> None:
         self.set("show_notifications", bool(value))
+
+    @property
+    def show_completion_dialog(self) -> bool:
+        """إظهار نافذة منبثقة عند اكتمال التنزيل (معطلة افتراضياً لتجنب الإزعاج)"""
+        return bool(self.get("show_completion_dialog", DEFAULT_SHOW_COMPLETION_DIALOG))
+
+    @show_completion_dialog.setter
+    def show_completion_dialog(self, value: bool) -> None:
+        self.set("show_completion_dialog", bool(value))
 
     @property
     def minimize_to_tray(self) -> bool:

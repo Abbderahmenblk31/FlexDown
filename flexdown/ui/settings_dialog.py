@@ -154,13 +154,20 @@ class SettingsDialog(QDialog):
             grp_system
         )
         self.chk_show_notifications = QCheckBox(
-            self.tr("settings_notifications") or "Show desktop notifications when downloads complete",
+            "Show subtle system tray notification on completion" if self.config.language != "ar"
+            else "إشعار جانبي خفيف في زاوية الشاشة عند اكتمال التنزيل",
+            grp_system
+        )
+        self.chk_show_completion_dialog = QCheckBox(
+            "Show modal popup window on completion (Not recommended)" if self.config.language != "ar"
+            else "إظهار نافذة منبثقة في منتصف الشاشة عند اكتمال التنزيل (غير مستحسن)",
             grp_system
         )
 
         sys_layout.addWidget(self.chk_start_minimized)
         sys_layout.addWidget(self.chk_minimize_to_tray)
         sys_layout.addWidget(self.chk_show_notifications)
+        sys_layout.addWidget(self.chk_show_completion_dialog)
 
         layout.addWidget(grp_system)
         layout.addStretch()
@@ -378,6 +385,7 @@ class SettingsDialog(QDialog):
         self.chk_start_minimized.setChecked(bool(self.config.get("start_minimized", False)))
         self.chk_minimize_to_tray.setChecked(bool(self.config.minimize_to_tray))
         self.chk_show_notifications.setChecked(bool(self.config.show_notifications))
+        self.chk_show_completion_dialog.setChecked(bool(getattr(self.config, "show_completion_dialog", False)))
 
         # التنزيلات
         self.txt_output_dir.setText(str(self.config.output_dir))
@@ -477,6 +485,7 @@ class SettingsDialog(QDialog):
         start_minimized = self.chk_start_minimized.isChecked()
         min_to_tray = self.chk_minimize_to_tray.isChecked()
         notifications = self.chk_show_notifications.isChecked()
+        show_comp_dlg = self.chk_show_completion_dialog.isChecked()
 
         out_dir = self.txt_output_dir.text().strip()
         if not out_dir:
@@ -503,6 +512,7 @@ class SettingsDialog(QDialog):
             "start_minimized": start_minimized,
             "minimize_to_tray": min_to_tray,
             "show_notifications": notifications,
+            "show_completion_dialog": show_comp_dlg,
             "output_dir": out_dir,
             "max_concurrent": concurrent,
             "max_retries": retries,

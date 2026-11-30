@@ -603,6 +603,7 @@ class MainWindow(QMainWindow):
 
         self.tray_icon.setContextMenu(tray_menu)
         self.tray_icon.activated.connect(self._on_tray_activated)
+        self.tray_icon.messageClicked.connect(self._toggle_window_visibility)
         self.tray_icon.show()
 
     def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
@@ -640,15 +641,28 @@ class MainWindow(QMainWindow):
         if item:
             self._update_download_row(item_id, item.to_dict())
 
-            # إظهار نافذة اكتمال التنزيل في منتصف الشاشة على غرار IDM
-            try:
-                is_ar = (self.config.language == "ar")
-                dialog = DownloadCompleteDialog(item=item, parent=self, is_arabic=is_ar)
-                dialog.show()
-                dialog.raise_()
-                dialog.activateWindow()
-            except Exception as ex:
-                print(f"[UI] Error displaying completion dialog: {ex}")
+            # 1. إظهار النافذة المنبثقة فقط إذا وافق المستخدم عليها صراحة في الإعدادات
+            if getattr(self.config, "show_completion_dialog", False):
+                try:
+                    is_ar = (self.config.language == "ar")
+                    dialog = DownloadCompleteDialog(item=item, parent=self, is_arabic=is_ar)
+                    dialog.show()
+                except Exception as ex:
+                    print(f"[UI] Error displaying completion dialog: {ex}")
+
+            # 2. إشعار جانبي خفيف في زاوية شريط المهام (فقط إذا كانت الإشعارات مفعلة)
+            elif getattr(self.config, "show_notifications", False):
+                if hasattr(self, "tray_icon") and self.tray_icon.isSystemTrayAvailable():
+                    fname = item.filename or item.title or "File"
+                    is_ar = (self.config.language == "ar")
+                    title = "اكتمل التنزيل بنجاح" if is_ar else "Download Completed"
+                    msg = f"{fname}\n{item.size_str}"
+                    self.tray_icon.showMessage(
+                        title,
+                        msg,
+                        QSystemTrayIcon.MessageIcon.Information,
+                        3000
+                    )
 
     def _on_download_failed(self, item_id: str, error_message: str) -> None:
         item = self.queue_manager.get_item(item_id)

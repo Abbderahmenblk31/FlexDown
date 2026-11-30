@@ -156,6 +156,7 @@ DEFAULT_DARK_MODE: Final[bool] = True
 DEFAULT_MAX_CONCURRENT: Final[int] = 3
 DEFAULT_AUTO_RESUME: Final[bool] = True
 DEFAULT_SHOW_NOTIFICATIONS: Final[bool] = False
+DEFAULT_SHOW_COMPLETION_DIALOG: Final[bool] = False
 DEFAULT_MINIMIZE_TO_TRAY: Final[bool] = True
 
 DEFAULT_PROXY: Final[Optional[str]] = None
