@@ -42,15 +42,18 @@ class BrowserIntegrationDialog(QDialog):
             self.setWindowIcon(QIcon(str(icon_path)))
 
     def _get_extension_path(self) -> Path:
-        """الحصول على مسار مجلد إضافة المتصفح"""
+        """الحصول على مسار مجلد إضافة المتصفح (خالٍ من _internal وقابل للتحميل في Edge/Chrome)"""
+        from flexdown.core.bridge_server import sync_user_extension_dir
+
+        user_ext = sync_user_extension_dir()
+        if user_ext.exists() and (user_ext / "manifest.json").exists():
+            return user_ext
+
         base_dir = Path(__file__).resolve().parent.parent.parent
         ext_path = base_dir / "browser_extension"
-        if not ext_path.exists():
-            # فحص مسار مجلد سطح المكتب
-            desktop_ext = Path.home() / "OneDrive" / "Bureau" / "FlexDown" / "browser_extension"
-            if desktop_ext.exists():
-                return desktop_ext
-        return ext_path
+        if ext_path.exists():
+            return ext_path
+        return user_ext
 
     def _init_ui(self) -> None:
         layout = QVBoxLayout(self)

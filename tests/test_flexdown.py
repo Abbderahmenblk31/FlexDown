@@ -164,3 +164,22 @@ def test_download_item_retry_serialization():
     assert restored.retry_count == 3
     assert restored.status == DownloadStatus.FAILED
     assert restored.error_message == "Network reset"
+
+
+def test_autostart_command_format():
+    from flexdown.utils.autostart import get_launch_command
+
+    cmd = get_launch_command(minimized=True)
+    assert "--minimized" in cmd
+    cmd_no_min = get_launch_command(minimized=False)
+    assert "--minimized" not in cmd_no_min
+
+
+def test_sync_user_extension_dir(tmp_path: Path, monkeypatch):
+    import flexdown.core.bridge_server as bs
+
+    monkeypatch.setattr(bs, "CONFIG_DIR", tmp_path)
+    out_dir = bs.sync_user_extension_dir(token_js='self.FLEXDOWN_SECURITY_TOKEN = "abc";\n')
+    assert out_dir == tmp_path / "browser_extension"
+    assert (out_dir / "manifest.json").exists()
+    assert (out_dir / "token.js").read_text(encoding="utf-8").strip().endswith('"abc";')

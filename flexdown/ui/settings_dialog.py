@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import pyqtSignal
 
 from flexdown.utils.config import Config, get_config
+from flexdown.utils.autostart import is_autostart_enabled, set_autostart_enabled
 from flexdown.i18n.translator import AppTranslator, get_translator
 from flexdown.security.proxy_manager import ProxyManager
 from flexdown.security.privacy import PrivacyManager
@@ -145,6 +146,11 @@ class SettingsDialog(QDialog):
         sys_layout = QVBoxLayout(grp_system)
         sys_layout.setSpacing(8)
 
+        self.chk_launch_on_startup = QCheckBox(
+            "Launch FlexDown automatically when Windows starts" if self.config.language != "ar"
+            else "تشغيل FlexDown تلقائياً عند بدء تشغيل ويندوز",
+            grp_system
+        )
         self.chk_start_minimized = QCheckBox(
             "Start FlexDown minimized",
             grp_system
@@ -164,6 +170,7 @@ class SettingsDialog(QDialog):
             grp_system
         )
 
+        sys_layout.addWidget(self.chk_launch_on_startup)
         sys_layout.addWidget(self.chk_start_minimized)
         sys_layout.addWidget(self.chk_minimize_to_tray)
         sys_layout.addWidget(self.chk_show_notifications)
@@ -382,6 +389,7 @@ class SettingsDialog(QDialog):
         if theme_idx >= 0:
             self.cmb_theme.setCurrentIndex(theme_idx)
 
+        self.chk_launch_on_startup.setChecked(is_autostart_enabled())
         self.chk_start_minimized.setChecked(bool(self.config.get("start_minimized", False)))
         self.chk_minimize_to_tray.setChecked(bool(self.config.minimize_to_tray))
         self.chk_show_notifications.setChecked(bool(self.config.show_notifications))
@@ -482,7 +490,9 @@ class SettingsDialog(QDialog):
         lang = self.cmb_language.currentData()
         theme = self.cmb_theme.currentData()
         dark_mode = (theme == "dark")
+        launch_on_startup = self.chk_launch_on_startup.isChecked()
         start_minimized = self.chk_start_minimized.isChecked()
+        set_autostart_enabled(launch_on_startup, minimized=True)
         min_to_tray = self.chk_minimize_to_tray.isChecked()
         notifications = self.chk_show_notifications.isChecked()
         show_comp_dlg = self.chk_show_completion_dialog.isChecked()

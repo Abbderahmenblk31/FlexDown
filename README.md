@@ -30,7 +30,15 @@
 
 ---
 
-## 🚀 البدء والتشغيل (Getting Started)
+## 📥 التحميل والتثبيت السريع (Download & Install - Windows)
+
+1. حمّل ملف التثبيت الرسمي **`FlexDown_Setup_v1.0.0.exe`** من صفحة [Releases](https://github.com/Abbderahmenblk31/FlexDown/releases).
+2. شغّل المثبّت واتبع خطوات المعالج (يدعم العربية والإنجليزية والفرنسية) لاختيار مسار التثبيت، أيقونة سطح المكتب، والتشغيل التلقائي مع ويندوز.
+3. بعد التثبيت، يتوفر التطبيق في قائمة ابدأ وعلى سطح المكتب مع دعم الإزالة النظيفة من إعدادات ويندوز (*Apps & Features*).
+
+---
+
+## 🚀 التشغيل والتطوير من المصدر (From Source)
 
 ### 1. المتطلبات الأساسية (Prerequisites)
 - نظام تشغيل Windows 10 أو 11
@@ -53,12 +61,14 @@ pip install -r requirements.txt
 python main.py
 ```
 
-### 4. بناء ملف تنفيذي مستقل (Build Portable EXE)
+### 4. بناء التطبيق والمثبّت الاحترافي (Build EXE & Setup Installer)
+
+لبناء الملف التنفيذي وإنشاء حزمة التثبيت **`FlexDown_Setup_v1.0.0.exe`** (يتطلب PyInstaller و Inno Setup 6):
 
 ```bash
-pyinstaller FlexDown.spec --noconfirm
+python tools/build_installer.py
 ```
-سيكون الملف التنفيذي متاحاً داخل مجلد `dist/FlexDown/FlexDown.exe`.
+سيتم إنتاج المثبّت الجاهز داخل مجلد `release/FlexDown_Setup_v1.0.0.exe`.
 
 ---
 

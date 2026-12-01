@@ -3,9 +3,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# PyInstaller build outputs
+# PyInstaller build outputs & installers
 build/
 dist/
+release/
 *.manifest
 
 # Unit test / coverage / caches

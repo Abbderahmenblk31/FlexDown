@@ -9,14 +9,67 @@ FlexDown Local Bridge Server (Browser Integration API - Hardened & Secure)
 
 import json
 import secrets
+import shutil
+import sys
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 from PyQt6.QtCore import QObject, pyqtSignal
 from flexdown.constants import CONFIG_DIR
+
+
+def _get_bundled_extension_dirs() -> List[Path]:
+    """Return candidate read-only bundled browser_extension directories."""
+    candidates: List[Path] = []
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.append(exe_dir / "browser_extension")
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass) / "browser_extension")
+    candidates.append(Path(__file__).resolve().parent.parent.parent / "browser_extension")
+    return candidates
+
+
+def sync_user_extension_dir(token_js: Optional[str] = None) -> Path:
+    """
+    مزامنة ملفات إضافة المتصفح في مجلد قابل للكتابة داخل ~/.flexdown/browser_extension
+    لضمان عدم وجود '_' في المسار (مطلوب في Edge/Chrome) وإمكانية التحديث حتى عند التثبيت في Program Files.
+    """
+    user_ext_dir = CONFIG_DIR / "browser_extension"
+    source_dir = next((p for p in _get_bundled_extension_dirs() if p.exists()), None)
+
+    if source_dir and source_dir.resolve() != user_ext_dir.resolve():
+        try:
+            user_ext_dir.mkdir(parents=True, exist_ok=True)
+            for item in source_dir.rglob("*"):
+                rel = item.relative_to(source_dir)
+                if rel.name == "token.js":
+                    continue
+                target = user_ext_dir / rel
+                if item.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                else:
+                    if (
+                        not target.exists()
+                        or item.stat().st_size != target.stat().st_size
+                        or int(item.stat().st_mtime) > int(target.stat().st_mtime)
+                    ):
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(item, target)
+        except Exception as ex:
+            print(f"[BridgeServer] Could not sync browser extension files: {ex}")
+
+    if token_js and user_ext_dir.exists():
+        try:
+            (user_ext_dir / "token.js").write_text(token_js, encoding="utf-8")
+        except Exception as ex:
+            print(f"[BridgeServer] Failed to write token.js to {user_ext_dir}: {ex}")
+
+    return user_ext_dir
 
 
 class _ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
@@ -194,18 +247,15 @@ class BridgeServer(QObject):
             "// Auto-generated security token for FlexDown Bridge\n"
             f'(typeof window !== "undefined" ? window : self).FLEXDOWN_SECURITY_TOKEN = "{self.token}";\n'
         )
+        sync_user_extension_dir(token_js=token_js)
 
-        candidate_dirs = [
-            Path(__file__).resolve().parent.parent.parent / "browser_extension",
-            Path.home() / "OneDrive" / "Bureau" / "FlexDown" / "browser_extension",
-            Path.home() / "OneDrive" / "Bureau" / "FlexDown" / "_internal" / "browser_extension",
-        ]
-        for cdir in candidate_dirs:
+        for cdir in _get_bundled_extension_dirs():
             if cdir.exists():
                 try:
                     (cdir / "token.js").write_text(token_js, encoding="utf-8")
-                except Exception as ex:
-                    print(f"[BridgeServer] Failed to write token.js to {cdir}: {ex}")
+                except OSError:
+                    # Program Files / read-only install directory: expected and safely ignored
+                    pass
 
     def start(self) -> bool:
         """تشغيل الخادم في خيط منفصل (Background Thread)"""
